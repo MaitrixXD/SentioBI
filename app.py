@@ -19,6 +19,28 @@ Features:
 """
 
 import os
+import sys
+
+# Protect against Errno 5 Input/output error when daemon stdout/stderr disconnects
+class SafeStream:
+    def __init__(self, stream):
+        self.stream = stream
+    def write(self, data):
+        try:
+            return self.stream.write(data)
+        except (OSError, IOError):
+            pass
+    def flush(self):
+        try:
+            return self.stream.flush()
+        except (OSError, IOError):
+            pass
+
+if hasattr(sys, "stdout") and sys.stdout:
+    sys.stdout = SafeStream(sys.stdout)
+if hasattr(sys, "stderr") and sys.stderr:
+    sys.stderr = SafeStream(sys.stderr)
+
 import textwrap
 # Use local cached models without unnecessary remote network checks
 os.environ["HF_HUB_OFFLINE"] = "1"

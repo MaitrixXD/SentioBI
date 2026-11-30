@@ -13,6 +13,28 @@ This module provides end-to-end data processing for customer feedback CSVs:
 """
 
 import os
+import sys
+
+# Protect against Errno 5 Input/output error when daemon stdout/stderr disconnects
+class SafeStream:
+    def __init__(self, stream):
+        self.stream = stream
+    def write(self, data):
+        try:
+            return self.stream.write(data)
+        except (OSError, IOError):
+            pass
+    def flush(self):
+        try:
+            return self.stream.flush()
+        except (OSError, IOError):
+            pass
+
+if hasattr(sys, "stdout") and sys.stdout:
+    sys.stdout = SafeStream(sys.stdout)
+if hasattr(sys, "stderr") and sys.stderr:
+    sys.stderr = SafeStream(sys.stderr)
+
 import torch
 # Enable multi-core parallelization across CPU cores
 torch.set_num_threads(min(8, os.cpu_count() or 4))
