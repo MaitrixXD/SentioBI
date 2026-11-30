@@ -28,13 +28,17 @@ class SafeStream:
     def write(self, data):
         try:
             return self.stream.write(data)
-        except (OSError, IOError):
-            pass
+        except Exception:
+            return len(data) if data else 0
     def flush(self):
         try:
             return self.stream.flush()
-        except (OSError, IOError):
+        except Exception:
             pass
+    def isatty(self):
+        return False
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
 
 if hasattr(sys, "stdout") and sys.stdout:
     sys.stdout = SafeStream(sys.stdout)
