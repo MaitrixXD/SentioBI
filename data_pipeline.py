@@ -177,6 +177,21 @@ class FeedbackDataPipeline:
         clean_df["ai_primary_intent"] = [r["primary_intent"] for r in ai_aspect_results]
         clean_df["is_urgent"] = [r["is_urgent"] for r in ai_sentiment_results]
 
+        # Standardize internal reference columns for intelligence engines while keeping originals
+        if "review_text" not in clean_df.columns:
+            clean_df["review_text"] = clean_df[target_col]
+
+        if "review_id" not in clean_df.columns:
+            id_candidates = [
+                c for c in clean_df.columns 
+                if any(k in str(c).lower() for k in ["id", "sr", "number", "num"]) 
+                and c not in ["review_text", target_col]
+            ]
+            if id_candidates:
+                clean_df["review_id"] = clean_df[id_candidates[0]].astype(str)
+            else:
+                clean_df["review_id"] = [f"REV-{i+1:04d}" for i in range(len(clean_df))]
+
         # Department routing & severity escalation columns
         routing_info = self.operational_bi.route_departments(clean_df)
         clean_df["assigned_department"] = routing_info["assigned_series"]

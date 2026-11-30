@@ -453,6 +453,23 @@ with st.sidebar:
         st.warning("No feedback dataset found. Please run data_pipeline.py or upload a CSV.")
         st.stop()
 
+    # Ensure internal standard columns exist for all 5 intelligence engines
+    if "review_text" not in active_df.columns:
+        text_cols = [c for c in active_df.columns if any(k in str(c).lower() for k in ["review", "feedback", "comment", "text"]) and c not in ["review_id", "ai_detected_aspects"]]
+        if text_cols:
+            active_df["review_text"] = active_df[text_cols[0]]
+        else:
+            string_cols = active_df.select_dtypes(include=["object", "string"]).columns
+            if len(string_cols) > 0:
+                active_df["review_text"] = active_df[string_cols[0]]
+
+    if "review_id" not in active_df.columns:
+        id_cols = [c for c in active_df.columns if any(k in str(c).lower() for k in ["id", "sr", "num", "number"]) and c != "review_text"]
+        if id_cols:
+            active_df["review_id"] = active_df[id_cols[0]].astype(str)
+        else:
+            active_df["review_id"] = [f"REV-{i+1:04d}" for i in range(len(active_df))]
+
     st.markdown("---")
     st.markdown("**Filter Insights**")
 
